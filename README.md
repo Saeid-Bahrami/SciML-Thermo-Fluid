@@ -85,9 +85,9 @@ Stratified LHS sampling covers each parameter marginal evenly across the operati
 * **Model Configuration:** Dense FNO-2D (`neuraloperator==2.0.0`) with $16 \times 16$ Fourier modes and 64 hidden channels (`factorization=None`, `norm=None`) for coupled velocity-temperature prediction.
 * **Optimization & Checkpointing:** Training runs for 150 epochs (batch size 16) with Adam ($\text{lr} = 10^{-3}$), cosine annealing ($\eta_{\min} = 10^{-5}$), and relative $L^2$ loss (`LpLoss(d=2, p=2)`). Checkpointing keeps the weights with the lowest validation relative $L^2$ error (`0.04604`).
 * **Held-Out Test Performance ($N = 50$, Physical Units):**
-  * $V_x$: $\text{RMSE} = 0.0637\,\text{m/s}$ (Mean Rel-$L^2 = 13.86\%$)
-  * $V_y$: $\text{RMSE} = 0.0703\,\text{m/s}$ (Mean Rel-$L^2 = 18.61\%$)
-  * $T$: $\text{RMSE} = 0.9800\,\text{K}$ (Mean Rel-$L^2 = 0.29\%$)
+  * $V_x$: $\text{RMSE} = 0.0637\thinspace\text{m/s}$ (Mean $\text{Rel-}L^2$: 13.86%)
+  * $V_y$: $\text{RMSE} = 0.0703\thinspace\text{m/s}$ (Mean $\text{Rel-}L^2$: 18.61%)
+  * $T$: $\text{RMSE} = 0.9800\thinspace\text{K}$ (Mean $\text{Rel-}L^2$: 0.29%)
 * **Weight Export:** The training script exports weights as C-contiguous arrays into a pickle-free compressed NumPy archive (`weights_real_v2.npz`) for CPU serving.
 
 ---
