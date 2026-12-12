@@ -1,0 +1,3 @@
+# Lightweight pinned dependencies for numerical solvers, physics audit, and CPU CI
+numpy==2.1.3
+pytest==8.3.4
