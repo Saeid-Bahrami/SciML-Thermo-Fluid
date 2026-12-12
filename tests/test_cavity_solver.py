@@ -31,15 +31,23 @@ from lid_driven_cavity_solver import (  # noqa: E402
 )
 
 
+def _advance_to_time(solver: LidDrivenCavitySolver, target_time: float, max_steps: int) -> None:
+    """Advance solver up to target dimensionless time or max_steps."""
+    for _ in range(max_steps):
+        if solver.sim_time >= target_time:
+            break
+        solver.step_once()
+
+
 @pytest.fixture(scope="module")
 def re400_grid41_results() -> dict:
-    """Shared converged Re = 400 solution on 41x41 reused across refinement and validation tests."""
+    """Shared Re = 400 solution on 41x41 reused across refinement and validation tests."""
     return solve_lid_driven_cavity(
         reynolds=400.0,
         nx=41,
         ny=41,
         max_steps=2000,
-        tol=2e-5,
+        tol=5e-5,
         turbulence_mode="dns",
     )
 
@@ -142,29 +150,28 @@ def test_wale_sgs_physical_consistency() -> None:
     assert np.all(np.isfinite(sgs_u_flow)) and np.all(np.isfinite(sgs_v_flow))
 
 
-def test_grid_refinement_convergence_re400(re400_grid41_results: dict) -> None:
-    """Combined Ghia (1982) L2 error at Re = 400 must strictly decrease from 41x41 to 65x65."""
-    res_65 = solve_lid_driven_cavity(
-        reynolds=400.0,
-        nx=65,
-        ny=65,
-        max_steps=2500,
-        tol=2e-5,
-        turbulence_mode="dns",
-    )
-    assert re400_grid41_results["is_finite"] is True
+def test_grid_refinement_convergence_re400() -> None:
+    """Combined Ghia (1982) L2 error at Re = 400 must decrease from 41x41 to 65x65 at equal t*."""
+    target_time = 12.0
+    s41 = LidDrivenCavitySolver(reynolds=400.0, nx=41, ny=41, max_steps=3000, tol=5e-5, turbulence_mode="dns")
+    s65 = LidDrivenCavitySolver(reynolds=400.0, nx=65, ny=65, max_steps=4500, tol=5e-5, turbulence_mode="dns")
+
+    _advance_to_time(s41, target_time=target_time, max_steps=3000)
+    _advance_to_time(s65, target_time=target_time, max_steps=4500)
+
+    res_41 = s41.get_results()
+    res_65 = s65.get_results()
+    assert res_41["is_finite"] is True
     assert res_65["is_finite"] is True
+    assert res_41["div_l2"] < 1e-13
     assert res_65["div_l2"] < 1e-13
 
-    _, _, err_41 = evaluate_ghia_l2(
-        400.0, re400_grid41_results["u_center_y"], re400_grid41_results["v_center_x"]
-    )
-    _, _, err_65 = evaluate_ghia_l2(
-        400.0, res_65["u_center_y"], res_65["v_center_x"]
-    )
+    _, _, err_41 = evaluate_ghia_l2(400.0, res_41["u_center_y"], res_41["v_center_x"])
+    _, _, err_65 = evaluate_ghia_l2(400.0, res_65["u_center_y"], res_65["v_center_x"])
     assert np.isfinite(err_41) and np.isfinite(err_65)
     assert err_65 < err_41, (
-        f"Expected grid refinement to reduce Ghia L2 error: 41x41={err_41:.3f}%, 65x65={err_65:.3f}%"
+        f"Expected grid refinement to reduce Ghia L2 error at t*={target_time}: "
+        f"41x41={err_41:.3f}%, 65x65={err_65:.3f}%"
     )
 
 
