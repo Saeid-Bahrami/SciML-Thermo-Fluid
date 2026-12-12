@@ -32,14 +32,14 @@ from lid_driven_cavity_solver import (  # noqa: E402
 
 
 @pytest.fixture(scope="module")
-def re100_grid41_results() -> dict:
-    """Shared converged Re = 100 solution on 41x41 reused across refinement and validation tests."""
+def re400_grid41_results() -> dict:
+    """Shared converged Re = 400 solution on 41x41 reused across refinement and validation tests."""
     return solve_lid_driven_cavity(
-        reynolds=100.0,
+        reynolds=400.0,
         nx=41,
         ny=41,
-        max_steps=1200,
-        tol=5e-5,
+        max_steps=2000,
+        tol=2e-5,
         turbulence_mode="dns",
     )
 
@@ -142,25 +142,25 @@ def test_wale_sgs_physical_consistency() -> None:
     assert np.all(np.isfinite(sgs_u_flow)) and np.all(np.isfinite(sgs_v_flow))
 
 
-def test_grid_refinement_convergence_re100(re100_grid41_results: dict) -> None:
-    """Combined Ghia (1982) L2 error at Re = 100 must strictly decrease from 41x41 to 65x65."""
+def test_grid_refinement_convergence_re400(re400_grid41_results: dict) -> None:
+    """Combined Ghia (1982) L2 error at Re = 400 must strictly decrease from 41x41 to 65x65."""
     res_65 = solve_lid_driven_cavity(
-        reynolds=100.0,
+        reynolds=400.0,
         nx=65,
         ny=65,
-        max_steps=1800,
-        tol=5e-5,
+        max_steps=2500,
+        tol=2e-5,
         turbulence_mode="dns",
     )
-    assert re100_grid41_results["is_finite"] is True
+    assert re400_grid41_results["is_finite"] is True
     assert res_65["is_finite"] is True
     assert res_65["div_l2"] < 1e-13
 
     _, _, err_41 = evaluate_ghia_l2(
-        100.0, re100_grid41_results["u_center_y"], re100_grid41_results["v_center_x"]
+        400.0, re400_grid41_results["u_center_y"], re400_grid41_results["v_center_x"]
     )
     _, _, err_65 = evaluate_ghia_l2(
-        100.0, res_65["u_center_y"], res_65["v_center_x"]
+        400.0, res_65["u_center_y"], res_65["v_center_x"]
     )
     assert np.isfinite(err_41) and np.isfinite(err_65)
     assert err_65 < err_41, (
@@ -168,7 +168,7 @@ def test_grid_refinement_convergence_re100(re100_grid41_results: dict) -> None:
     )
 
 
-def test_ghia_1982_quantitative_validation(re100_grid41_results: dict) -> None:
+def test_ghia_1982_quantitative_validation(re400_grid41_results: dict) -> None:
     """Validate centerline L2 errors at Re = 100 and Re = 400 and confirm documented typo omission."""
     # Confirm documented omission of the printed Table II typo at Re = 400, x = 0.9063
     x_coords = GHIA_1982["x"]
@@ -177,28 +177,28 @@ def test_ghia_1982_quantitative_validation(re100_grid41_results: dict) -> None:
     assert v_400_ref[typo_idx] is None
 
     # Re = 100 on 41x41
-    assert re100_grid41_results["is_finite"] is True
-    assert re100_grid41_results["div_l2"] < 1e-13
+    res_100 = solve_lid_driven_cavity(
+        reynolds=100.0,
+        nx=41,
+        ny=41,
+        max_steps=1200,
+        tol=5e-5,
+        turbulence_mode="dns",
+    )
+    assert res_100["is_finite"] is True
+    assert res_100["div_l2"] < 1e-13
     u_err_100, v_err_100, comb_err_100 = evaluate_ghia_l2(
-        100.0, re100_grid41_results["u_center_y"], re100_grid41_results["v_center_x"]
+        100.0, res_100["u_center_y"], res_100["v_center_x"]
     )
     assert np.isfinite(comb_err_100)
     assert u_err_100 < 3.5 and v_err_100 < 3.5
     assert comb_err_100 < 3.0, f"Re = 100 Ghia L2 error too high: {comb_err_100:.2f}%"
 
-    # Re = 400 on 41x41 with sufficient step budget for steady-state convergence
-    res_400 = solve_lid_driven_cavity(
-        reynolds=400.0,
-        nx=41,
-        ny=41,
-        max_steps=2000,
-        tol=5e-5,
-        turbulence_mode="dns",
-    )
-    assert res_400["is_finite"] is True
-    assert res_400["div_l2"] < 1e-13
+    # Re = 400 on 41x41
+    assert re400_grid41_results["is_finite"] is True
+    assert re400_grid41_results["div_l2"] < 1e-13
     u_err_400, v_err_400, comb_err_400 = evaluate_ghia_l2(
-        400.0, res_400["u_center_y"], res_400["v_center_x"]
+        400.0, re400_grid41_results["u_center_y"], re400_grid41_results["v_center_x"]
     )
     assert np.isfinite(comb_err_400)
     assert u_err_400 < 8.0 and v_err_400 < 8.0
@@ -206,4 +206,4 @@ def test_ghia_1982_quantitative_validation(re100_grid41_results: dict) -> None:
 
     # Unsupported Reynolds numbers must raise ValueError explicitly
     with pytest.raises(ValueError):
-        evaluate_ghia_l2(250.0, res_400["u_center_y"], res_400["v_center_x"])
+        evaluate_ghia_l2(250.0, re400_grid41_results["u_center_y"], re400_grid41_results["v_center_x"])
