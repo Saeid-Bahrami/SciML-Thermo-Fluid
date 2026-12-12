@@ -1,0 +1,4 @@
+# Full dependencies for offline FNO-2D surrogate training (train_fno.py)
+-r requirements.txt
+torch==2.6.0
+neuraloperator==2.0.0
